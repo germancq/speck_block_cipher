@@ -14,14 +14,13 @@ import cocotb
 import numpy as np
 import speck
 from cocotb.clock import Clock
-from cocotb.regression import TestFactory
 from cocotb.triggers import FallingEdge, RisingEdge, Timer
 
 CLK_PERIOD = 20
 
 
 def setup_dut(dut, key):
-    cocotb.fork(Clock(dut.clk, CLK_PERIOD, "ns").start())
+    cocotb.start_soon(Clock(dut.clk, CLK_PERIOD, unit="ns").start())
     dut.rst.value = 0
     dut.start.value = 0
     dut.key.value = key
@@ -30,12 +29,12 @@ def setup_dut(dut, key):
 async def rst_function_test(dut):
     dut.rst.value = 1
     await n_cycles_clock(dut, 1)
-    assert (
-        dut.current_state.value == dut.IDLE.value
+    assert int(dut.current_state.value) == int(
+        dut.IDLE.value
     ), f"ERROR STATE IN RST, STATE={dut.current_state.value}"
     await n_cycles_clock(dut, 10)
-    assert (
-        dut.current_state.value == dut.IDLE.value
+    assert int(dut.current_state.value) == int(
+        dut.IDLE.value
     ), f"ERROR STATE IN RST, STATE={dut.current_state.value}"
 
     assert dut.rk_counter_dout.value == 0, f"ERROR IDLE in counter"
@@ -60,8 +59,8 @@ async def preambule_test(dut, speck_sw, key):
 
     dut.rst.value = 0
     await n_cycles_clock(dut, 1)
-    assert (
-        dut.current_state.value == dut.IDLE.value
+    assert int(dut.current_state.value) == int(
+        dut.IDLE.value
     ), f"ERROR STATE IN RST, STATE={dut.current_state.value}"
 
     dut.start.value = 1
@@ -103,18 +102,18 @@ async def key_schedule_loop_test(dut, speck_sw):
         ###############################################
         print("ciclo {}".format(i))
 
-        assert (
-            dut.current_state.value == dut.CALC_AUX.value
+        assert int(dut.current_state.value) == int(
+            dut.CALC_AUX.value
         ), f"ERROR STATE IN CALC_AUX, STATE={dut.current_state.value}"
 
         await n_cycles_clock(dut, 1)
 
         assert (
-            dut.l_keys_dout[i + dut.M.value - 1].value == l_aux
-        ), f"ERROR IN L_AUX, expected = {hex(l_aux)}, calculated = {hex(dut.l_keys_dout[i + dut.M.value - 1].value)}"
+            dut.l_keys_dout[i + int(dut.M.value) - 1].value == l_aux
+        ), f"ERROR IN L_AUX, expected = {hex(l_aux)}, calculated = {hex(dut.l_keys_dout[i + int(dut.M.value) - 1].value)}"
 
-        assert (
-            dut.current_state.value == dut.CALC_RK.value
+        assert int(dut.current_state.value) == int(
+            dut.CALC_RK.value
         ), f"ERROR STATE IN CALC_RK, STATE={dut.current_state.value}"
 
         await n_cycles_clock(dut, 1)
@@ -123,11 +122,11 @@ async def key_schedule_loop_test(dut, speck_sw):
             dut.round_keys[i + 1].value == k_aux
         ), f"ERROR IN RK, expected = {hex(k_aux)}, calculated = {hex(dut.round_keys[i+1].value)}"
 
-        assert (
-            dut.current_state.value == dut.UPDATE_COUNTER.value
+        assert int(dut.current_state.value) == int(
+            dut.UPDATE_COUNTER.value
         ), f"ERROR STATE IN UPDATE_COUNTER, STATE={dut.current_state.value}"
 
-        if i == dut.T.value - 2:
+        if i == (int(dut.T.value) - 2):
             return
 
         i = i + 1
@@ -138,8 +137,8 @@ async def key_schedule_loop_test(dut, speck_sw):
 async def end_state_function_test(dut, speck_sw):
     await n_cycles_clock(dut, 1)
 
-    assert (
-        dut.current_state.value == dut.END_STATE.value
+    assert int(dut.current_state.value) == int(
+        dut.END_STATE.value
     ), f"ERROR STATE IN END, STATE={dut.current_state.value}"
 
     assert dut.end_signal.value == 1, f"ERROR in end_round signal"
@@ -157,10 +156,13 @@ async def n_cycles_clock(dut, n):
 
 
 @cocotb.test()
+@cocotb.parametrize(index=range(0, 10))
 async def test(dut, index=0):
-    N = dut.N.value
-    M = dut.M.value
-    T = dut.T.value
+    N = int(dut.N.value)
+    M = int(dut.M.value)
+    T = int(dut.T.value)
+
+    random.seed(index)
 
     key = random.getrandbits(M * N)
     plaintext = random.getrandbits(2 * N)
@@ -176,10 +178,3 @@ async def test(dut, index=0):
     speck_cipher_sw_2.key_schedule(key)
 
     await end_state_function_test(dut, speck_cipher_sw_2)
-
-
-num = 0x15
-factory = TestFactory(test)
-
-factory.add_option("index", range(0, num))
-factory.generate_tests()

@@ -14,14 +14,14 @@ import cocotb
 import numpy as np
 import speck
 from cocotb.clock import Clock
-from cocotb.regression import TestFactory
 from cocotb.triggers import FallingEdge, RisingEdge, Timer
 
 
 @cocotb.test()
+@cocotb.parametrize(index=range(0, 10))
 async def test(dut, index=0):
 
-    N = dut.N.value
+    N = int(dut.N.value)
     M = 3
     if N == 16:
         M = 4
@@ -64,10 +64,3 @@ async def test(dut, index=0):
     assert (
         dut.y_new.value == expected_y2
     ), f"ERROR with y2, with N = {N}, expected_value = {hex(expected_y2)} and calculated = {hex(dut.y_new.value)}"
-
-
-n = 0x15
-factory = TestFactory(test)
-
-factory.add_option("index", range(0, n))
-factory.generate_tests()
