@@ -70,7 +70,7 @@ async def preambule_test(dut, speck_sw, key):
         dut.round_keys[0].value == speck_sw.roundkeys[0]
     ), f"ERROR IN PREAMBULE, rk0 expected = {hex(speck_sw.roundkeys[0])} calculated = {hex(dut.round_keys[0].value)}"
 
-    for i in range(0, dut.M.value - 1):
+    for i in range(0, int(dut.M.value) - 1):
         assert (
             dut.l_keys_dout[i].value == speck_sw.l_keys[i]
         ), f"ERROR in l_keys{i}, expected = {hex(speck_sw.l_keys[i])}, calculated = {hex(dut.l_keys_dout[i].value)} "

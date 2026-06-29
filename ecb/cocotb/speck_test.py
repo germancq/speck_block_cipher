@@ -49,7 +49,7 @@ async def test(dut, index=0):
     dut.rst.value = 1
     await n_cycles_clock(dut, 10)
     dut.rst.value = 0
-    dut.rq_data = 1
+    dut.rq_data.value = 1
 
     while dut.end_signal.value == 0:
         await n_cycles_clock(dut, 1)
